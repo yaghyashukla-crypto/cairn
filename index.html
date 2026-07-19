@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="https://app.lemonsqueezy.com/js/lemon.js" defer></script>
+  <script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script src="/_vercel/insights/script.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cairn — Quiet, by design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #FAFAF8;
+    --ink: #141414;
+    --stone: #C4C0B6;
+    --sage: #5B6B5B;
+    --taupe: #8A8475;
+    --overlay-bg: rgba(250, 250, 248, 0.98);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+
+  /* ===== Canvas layer ===== */
+  #canvas-stage {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  #canvas-stage canvas {
+    display: block;
+  }
+
+  /* ===== Nav ===== */
+  .nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 28px 48px;
+    color: var(--ink);
+  }
+
+  .nav-mark {
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+    font-size: 1.1rem;
+    letter-spacing: 0.01em;
+  }
+
+  .nav-meta {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+
+  /* ===== Content ===== */
+  .content {
+    position: relative;
+    z-index: 5;
+  }
+
+  .section {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding: 0 48px;
+  }
+
+  .section-inner {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .copy {
+    grid-column: 1;
+  }
+
+  .section.align-right .copy {
+    grid-column: 2;
+  }
+
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--sage);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: 14px;
+    height: 1px;
+    background: var(--sage);
+  }
+
+  .headline {
+    font-family: 'Fraunces', serif;
+    font-weight: 400;
+    font-size: clamp(2.4rem, 4.4vw, 4.2rem);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    max-width: 11ch;
+  }
+
+  .headline em {
+    font-style: italic;
+    font-weight: 300;
+    color: var(--sage);
+  }
+
+  .body-text {
+    margin-top: 28px;
+    font-size: 1.05rem;
+    line-height: 1.65;
+    color: #3a3a38;
+    max-width: 38ch;
+  }
+
+  .section.align-right .body-text {
+    margin-left: auto;
+  }
+
+  .spec-row {
+    margin-top: 36px;
+    display: flex;
+    gap: 32px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--taupe);
+  }
+
+  .spec-row .spec b {
+    display: block;
+    color: var(--ink);
+    font-size: 0.95rem;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+
+  /* ===== Hero ===== */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 48px;
+    position: relative;
+  }
+
+  .hero-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .hero .eyebrow { justify-content: flex-start; }
+
+  .hero h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 350;
+    font-size: clamp(3.2rem, 8vw, 6.8rem);
+    line-height: 0.98;
+    letter-spacing: -0.015em;
+  }
+
+  .hero h1 em {
+    font-style: italic;
+    font-weight: 300;
+    color: var(--sage);
+  }
+
+  .hero-sub {
+    margin-top: 24px;
+    font-size: 1.15rem;
+    color: #3a3a38;
+    max-width: 32ch;
+  }
+
+  .scroll-cue {
+    position: absolute;
+    bottom: 56px;
+    left: 48px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--taupe);
+  }
+
+  .scroll-cue .line {
+    width: 1px;
+    height: 32px;
+    background: var(--stone);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .scroll-cue .line::after {
+    content: "";
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 40%;
+    background: var(--sage);
+    animation: travel 1.8s ease-in-out infinite;
+  }
+
+  @keyframes travel {
+    0% { top: -40%; }
+    100% { top: 100%; }
+  }
+
+  /* ===== Final / CTA ===== */
+  .finale {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    flex-direction: column;
+    padding: 0 48px;
+  }
+
+  .finale .eyebrow { justify-content: center; }
+  .finale .eyebrow::before { display: none; }
+
+  .finale h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 350;
+    font-size: clamp(2.6rem, 5.5vw, 4.8rem);
+    line-height: 1.05;
+    max-width: 16ch;
+  }
+
+  .finale h2 em {
+    font-style: italic;
+    font-weight: 300;
+    color: var(--sage);
+  }
+
+  .cta-row {
+    margin-top: 40px;
+    display: flex;
+    gap: 16px;
+  }
+
+  .btn {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.92rem;
+    font-weight: 500;
+    padding: 15px 30px;
+    border-radius: 2px;
+    cursor: pointer;
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+    transition: background 0.25s ease, color 0.25s ease;
+    text-decoration: none;
+    display: inline-block;
+  }
+
+  .btn:hover { background: var(--sage); border-color: var(--sage); }
+
+  .btn.ghost {
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .btn.ghost:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .btn:focus-visible, a:focus-visible {
+    outline: 2px solid var(--sage);
+    outline-offset: 3px;
+  }
+
+  footer {
+    padding: 40px 48px 56px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+    color: var(--taupe);
+    text-transform: uppercase;
+    border-top: 1px solid #E6E2D8;
+    background: var(--paper);
+  }
+
+  .footer-links {
+    display: flex;
+    gap: 20px;
+  }
+
+  .footer-links button {
+    background: transparent;
+    border: none;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+    color: var(--taupe);
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color 0.25s ease;
+  }
+
+  .footer-links button:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+
+  /* ===== Modals (Specs & Order) ===== */
+  .overlay-page {
+    position: fixed;
+    inset: 0;
+    background: var(--overlay-bg);
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+    overflow-y: auto;
+    padding: 120px 48px 60px;
+  }
+
+  .overlay-page.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .overlay-close {
+    position: fixed;
+    top: 28px;
+    right: 48px;
+    background: transparent;
+    border: none;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    color: var(--taupe);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 101;
+  }
+  
+  .overlay-close:hover {
+    color: var(--ink);
+  }
+
+  .overlay-container {
+    max-width: 1000px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .overlay-title {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(2rem, 4vw, 3.5rem);
+    font-weight: 350;
+    margin-bottom: 48px;
+    border-bottom: 1px solid var(--stone);
+    padding-bottom: 24px;
+  }
+
+  /* Specs Sheet Grid */
+  .specs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 48px;
+  }
+
+  .specs-block {
+    border-bottom: 1px solid #E6E2D8;
+    padding-bottom: 24px;
+  }
+
+  .specs-block h3 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    color: var(--sage);
+    margin-bottom: 16px;
+  }
+
+  .specs-list dt {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-top: 12px;
+    color: var(--ink);
+  }
+
+  .specs-list dd {
+    font-size: 0.9rem;
+    color: #55534e;
+    margin-bottom: 12px;
+    line-height: 1.4;
+  }
+
+  /* Policy Specific Styling */
+  .policy-wrapper {
+    max-width: 800px;
+    line-height: 1.8;
+  }
+  .policy-wrapper h3 {
+    font-family: 'Fraunces', serif;
+    font-size: 1.6rem;
+    font-weight: 400;
+    margin-top: 36px;
+    margin-bottom: 16px;
+    color: var(--ink);
+  }
+  .policy-wrapper p {
+    font-size: 0.95rem;
+    color: #4a4a47;
+    margin-bottom: 16px;
+  }
+  .policy-wrapper ul {
+    margin-left: 20px;
+    margin-bottom: 16px;
+    list-style-type: square;
+    color: #4a4a47;
+    font-size: 0.95rem;
+  }
+  .policy-wrapper li {
+    margin-bottom: 8px;
+  }
+
+  @media (max-width: 860px) {
+    .nav { padding: 20px 24px; }
+    .section { padding: 0 24px; }
+    .hero { padding: 0 24px; min-height: 90vh; justify-content: flex-start; padding-top: 140px; }
+    .section-inner { grid-template-columns: 1fr; }
+    .copy, .section.align-right .copy { grid-column: 1; }
+    .section.align-right .body-text { margin-left: 0; }
+    .headline { max-width: 14ch; }
+    .scroll-cue { left: 24px; bottom: 30px; }
+    .finale { padding: 0 24px; }
+    footer { padding: 32px 24px 40px; flex-direction: column; gap: 16px; text-align: center; }
+    .footer-links { flex-direction: column; gap: 12px; align-items: center; }
+    
+    /* Modals mobile view */
+    .overlay-page { padding: 100px 24px 40px; }
+    .overlay-close { right: 24px; top: 24px; }
+    .specs-grid { grid-template-columns: 1fr; gap: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="canvas-stage">
+  <noscript>
+    <div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;color:#8A8475;font-size:0.8rem;">
+      Enable JavaScript to view the Cairn object.
+    </div>
+  </noscript>
+</div>
+
+<nav class="nav">
+  <div class="nav-mark">Cairn</div>
+  <div class="nav-meta">01 / Object — Audio</div>
+</nav>
+
+<div class="content">
+
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="eyebrow">Cairn One — Available now</div>
+      <h1>Sound, <em>stacked</em><br>like stone.</h1>
+      <p class="hero-sub">A single form, balanced on intention. Cairn One is the noise-canceling capsule built for the desk, the bag, and the quiet in between.</p>
+    </div>
+    <div class="scroll-cue"><div class="line"></div>Scroll to explore</div>
+  </section>
+
+  <section class="section">
+    <div class="section-inner">
+      <div class="copy">
+        <div class="eyebrow">Form</div>
+        <h2 class="headline">One continuous <em>surface</em>, no seams to speak of.</h2>
+        <p class="body-text">Cairn is machined from a single billet of anodized aluminum, then hand-finished to a satin grade that reads matte from across the room and warm under your thumb.</p>
+        <div class="spec-row">
+          <div class="spec"><b>118mm</b>Height</div>
+          <div class="spec"><b>54mm</b>Diameter</div>
+          <div class="spec"><b>184g</b>Weight</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section align-right">
+    <div class="section-inner">
+      <div class="copy">
+        <div class="eyebrow">Listening</div>
+        <h2 class="headline">Quiet is a <em>feature</em>, not an afterthought.</h2>
+        <p class="body-text">Adaptive cancellation reads the room every 12 milliseconds, holding a still center even as the world around the capsule changes.</p>
+        <div class="spec-row">
+          <div class="spec"><b>−38dB</b>Cancellation</div>
+          <div class="spec"><b>12ms</b>Response</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-inner">
+      <div class="copy">
+        <div class="eyebrow">Power</div>
+        <h2 class="headline">A week of charge, kept to <em>itself</em>.</h2>
+        <p class="body-text">One charge carries 19 hours of playback. The capsule wakes on touch and sleeps the moment it's set down — no indicator lights demanding attention.</p>
+        <div class="spec-row">
+          <div class="spec"><b>19hrs</b>Playback</div>
+          <div class="spec"><b>1.5hrs</b>Full charge</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="finale">
+    <div class="eyebrow">Cairn One</div>
+    <h2>Built to be the <em>calmest</em><br>object on your desk.</h2>
+    <div class="cta-row">
+      <!-- REMEMBER: Replace the URL below with your actual Lemon Squeezy product URL -->
+      <a href="https://yourstore.lemonsqueezy.com/checkout/buy/your-product-id?embed=1" class="lemonsqueezy-button btn" id="open-order-btn">Order — $99</a>
+      <button class="btn ghost" id="open-specs-btn">View specifications</button>
+    </div>
+  </section>
+
+  <footer>
+    <div class="footer-meta">
+      <span>Cairn Object Co. © 2026</span>
+    </div>
+    <div class="footer-links">
+      <button id="open-terms-btn">Terms of Service</button>
+      <button id="open-refund-btn">Refund Policy</button>
+      <button id="open-privacy-btn">Privacy Policy</button>
+    </div>
+  </footer>
+
+</div>
+
+<!-- ================= SPECIFICATIONS OVERLAY ================= -->
+<div class="overlay-page" id="specs-page">
+  <button class="overlay-close" id="close-specs-btn">← Close</button>
+  <div class="overlay-container">
+    <h2 class="overlay-title">Cairn One <em>Specifications</em></h2>
+    
+    <div class="specs-grid">
+      <div class="specs-block">
+        <h3>Acoustic Architecture</h3>
+        <dl class="specs-list">
+          <dt>Transducer</dt>
+          <dd>Custom engineered 40mm ultra-linear dynamic driver with composite diaphragm.</dd>
+          <dt>Frequency Response</dt>
+          <dd>4Hz — 42,000Hz structural projection.</dd>
+          <dt>Active Noise Cancellation</dt>
+          <dd>Hybrid, adaptive −38dB isolation engine checking arrays every 12ms.</dd>
+        </dl>
+      </div>
+
+      <div class="specs-block">
+        <h3>Materials & Build</h3>
+        <dl class="specs-list">
+          <dt>Enclosure</dt>
+          <dd>Monolithic 6000-series structural anodized aluminum casing.</dd>
+          <dt>Finish</dt>
+          <dd>Satin-bead blasted texture, chemically hardened to resist oil and micro-abrasions.</dd>
+          <dt>Environmental Impact</dt>
+          <dd>Machined completely from 82% recycled custom alloys.</dd>
+        </dl>
+      </div>
+
+      <div class="specs-block">
+        <h3>Connectivity & Controls</h3>
+        <dl class="specs-list">
+          <dt>Wireless Protocol</dt>
+          <dd>Bluetooth® 5.3 Low Energy architecture supporting LE Audio and LC3 codec codecs.</dd>
+          <dt>Interface</dt>
+          <dd>Capacitive touch surface across the absolute apex of the capsule shape.</dd>
+          <dt>Sensors</dt>
+          <dd>Spatial proximity sensors logic detects pick-up / lay-down states instantly.</dd>
+        </dl>
+      </div>
+
+      <div class="specs-block">
+        <h3>Power & Dimension</h3>
+        <dl class="specs-list">
+          <dt>Battery Endurance</dt>
+          <dd>Up to 19 hours continuous ANC playback on a single power cycle.</dd>
+          <dt>Charging Standard</dt>
+          <dd>USB-C fast injection. 0 to 100% capacity replenishment completed in 90 minutes.</dd>
+          <dt>Physical Blueprint</dt>
+          <dd>118mm Height × 54mm Diameter structure weighing precisely 184 grams.</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= COMPLIANCE POLICIES OVERLAYS ================= -->
+<div class="overlay-page" id="terms-page">
+  <button class="overlay-close" id="close-terms-btn">← Close</button>
+  <div class="overlay-container">
+    <h2 class="overlay-title">Terms of <em>Service</em></h2>
+    <div class="policy-wrapper">
+      <p class="nav-meta" style="margin-bottom: 24px;">Last Updated: July 2026</p>
+      <p>Welcome to <strong>Cairn Object Co.</strong> (accessible via our store platforms and domains). By purchasing or downloading our pre-made digital templates, you agree to comply with and be bound by the following Terms of Service:</p>
+      
+      <h3>1. License Grant</h3>
+      <p>Upon purchase, Cairn Object Co. grants you a non-exclusive, non-transferable license to use the code template for personal or commercial projects.</p>
+      
+      <h3>2. Restrictions</h3>
+      <p>You may not redistribute, resell, sub-license, or share the raw code files of the templates on public repositories, marketplaces, or forums.</p>
+      
+      <h3>3. Intellectual Property</h3>
+      <p>All custom WebGL mathematics, procedural scripts, layout configurations, and branding assets are the exclusive property of Cairn Object Co.</p>
+      
+      <h3>4. Disclaimers</h3>
+      <p>All templates are provided "as is" without warranty of any kind. Cairn Object Co. is not liable for any server errors, compatibility conflicts with external frameworks, or deployment lags on your domain.</p>
+    </div>
+  </div>
+</div>
+
+<div class="overlay-page" id="refund-page">
+  <button class="overlay-close" id="close-refund-btn">← Close</button>
+  <div class="overlay-container">
+    <h2 class="overlay-title">Refund <em>Policy</em></h2>
+    <div class="policy-wrapper">
+      <p class="nav-meta" style="margin-bottom: 24px;">Last Updated: July 2026</p>
+      <p>Due to the nature of digital assets, <strong>all sales of digital templates are final and non-refundable.</strong></p>
+      <p>Unlike physical goods, once a template file (such as <code>index.html</code>) is purchased, it is downloaded instantly to your system, and it cannot be "returned" or deactivated.</p>
+      
+      <h3>When a refund may be granted:</h3>
+      <p>If a template file is proven to be completely corrupted, missing core source lines, or fails to open in standard web browsers, please email us at <code>yaghyashukla@gmail.com</code> with screenshot proofs within 14 days of purchase. We will immediately fix the bug or issue a full refund if the file is irreparably damaged.</p>
+    </div>
+  </div>
+</div>
+
+<div class="overlay-page" id="privacy-page">
+  <button class="overlay-close" id="close-privacy-btn">← Close</button>
+  <div class="overlay-container">
+    <h2 class="overlay-title">Privacy <em>Policy</em></h2>
+    <div class="policy-wrapper">
+      <p class="nav-meta" style="margin-bottom: 24px;">Last Updated: July 2026</p>
+      <p>At <strong>Cairn Object Co.</strong>, we protect your personal information with absolute integrity.</p>
+      
+      <h3>1. Information Collected</h3>
+      <p>We collect your email address, billing country, and name solely through our payment processor (Lemon Squeezy) to process transactions and automatically email you the digital template download links.</p>
+      
+      <h3>2. Third-Party Processing</h3>
+      <p>We do not store or process your credit card numbers or UPI details. All financial transactions are processed securely through Lemon Squeezy.</p>
+      
+      <h3>3. Data Protection</h3>
+      <p>We never sell, lease, or share your contact email with external marketing firms or tracking cookies. Your details are kept strictly on our secure, encrypted ledger systems.</p>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+// ---------- Modal Event Handlers ----------
+const specsPage = document.getElementById('specs-page');
+const termsPage = document.getElementById('terms-page');
+const refundPage = document.getElementById('refund-page');
+const privacyPage = document.getElementById('privacy-page');
+
+// Open triggers
+document.getElementById('open-specs-btn').addEventListener('click', () => specsPage.classList.add('is-open'));
+document.getElementById('open-terms-btn').addEventListener('click', () => termsPage.classList.add('is-open'));
+document.getElementById('open-refund-btn').addEventListener('click', () => refundPage.classList.add('is-open'));
+document.getElementById('open-privacy-btn').addEventListener('click', () => privacyPage.classList.add('is-open'));
+
+// Close triggers
+document.getElementById('close-specs-btn').addEventListener('click', () => specsPage.classList.remove('is-open'));
+document.getElementById('close-terms-btn').addEventListener('click', () => termsPage.classList.remove('is-open'));
+document.getElementById('close-refund-btn').addEventListener('click', () => refundPage.classList.remove('is-open'));
+document.getElementById('close-privacy-btn').addEventListener('click', () => privacyPage.classList.remove('is-open'));
+
+// Close overlay pages dynamically when user hits the Escape key
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    specsPage.classList.remove('is-open');
+    termsPage.classList.remove('is-open');
+    refundPage.classList.remove('is-open');
+    privacyPage.classList.remove('is-open');
+  }
+});
+
+// ---------- Scene setup ----------
+const stage = document.getElementById('canvas-stage');
+const scene = new THREE.Scene();
+
+const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(0, 0, 9);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.appendChild(renderer.domElement);
+
+// ---------- Lighting ----------
+const ambient = new THREE.AmbientLight(0xffffff, 0.55);
+scene.add(ambient);
+
+const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
+keyLight.position.set(4, 6, 6);
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight(0x5b6b5b, 0.5);
+fillLight.position.set(-5, -2, 3);
+scene.add(fillLight);
+
+const rimLight = new THREE.DirectionalLight(0xffffff, 0.6);
+rimLight.position.set(-3, 4, -6);
+scene.add(rimLight);
+
+// ---------- The object: Cairn capsule ----------
+const capsuleGroup = new THREE.Group();
+
+const bodyMat = new THREE.MeshPhysicalMaterial({
+  color: 0xe7e4dc,
+  metalness: 0.85,
+  roughness: 0.32,
+  clearcoat: 0.4,
+  clearcoatRoughness: 0.25,
+  reflectivity: 0.5,
+});
+
+const capsule = new THREE.Mesh(
+  new THREE.CapsuleGeometry(1.05, 1.7, 12, 32),
+  bodyMat
+);
+capsuleGroup.add(capsule);
+
+// subtle equatorial seam ring (signature "stacked stone" detail)
+const ringMat = new THREE.MeshStandardMaterial({
+  color: 0x5b6b5b,
+  metalness: 0.6,
+  roughness: 0.4,
+});
+const seamRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1.052, 0.012, 12, 64),
+  ringMat
+);
+seamRing.rotation.x = Math.PI / 2;
+capsuleGroup.add(seamRing);
+
+// fine contour line orbiting the object (topographic motif)
+const contourMat = new THREE.MeshBasicMaterial({ color: 0x5b6b5b, transparent: true, opacity: 0.5 });
+const contour = new THREE.Mesh(
+  new THREE.TorusGeometry(1.6, 0.004, 8, 80),
+  contourMat
+);
+contour.rotation.x = Math.PI / 2.4;
+capsuleGroup.add(contour);
+
+scene.add(capsuleGroup);
+
+// ---------- Resize handling ----------
+function onResize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  scrollProgress = computeScrollProgress();
+}
+window.addEventListener('resize', onResize);
+
+// ---------- Scroll-driven target keyframes ----------
+const keyframes = [
+  { rot: [0.15, -0.3, 0],  pos: [1.7, 0.1, 0],   scale: 1.0  }, 
+  { rot: [0.05, 1.4, 0.1], pos: [-1.6, 0, 0],    scale: 1.05 }, 
+  { rot: [0.5, -1.1, 0],   pos: [1.6, 0, 0],     scale: 1.0  }, 
+  { rot: [-0.3, 2.4, 0.15],pos: [-1.6, 0, 0],    scale: 0.95 }, 
+  { rot: [0.1, 4.2, 0],    pos: [0, -0.6, 0],    scale: 1.15 }, 
+];
+
+let scrollProgress = 0;
+
+function computeScrollProgress() {
+  const scrollY = window.scrollY;
+  const docHeight = Math.max(document.body.scrollHeight - window.innerHeight, 1);
+  const t = Math.min(Math.max(scrollY / docHeight, 0), 1);
+  return t * (keyframes.length - 1);
+}
+
+function lerp(a, b, n) { return a + (b - a) * n; }
+
+function getInterpolatedTarget(progress) {
+  const i = Math.floor(progress);
+  const frac = progress - i;
+  const a = keyframes[Math.min(i, keyframes.length - 1)];
+  const b = keyframes[Math.min(i + 1, keyframes.length - 1)];
+  
+  let targetRot = [
+    lerp(a.rot[0], b.rot[0], frac),
+    lerp(a.rot[1], b.rot[1], frac),
+    lerp(a.rot[2], b.rot[2], frac),
+  ];
+  
+  let targetPos = [
+    lerp(a.pos[0], b.pos[0], frac),
+    lerp(a.pos[1], b.pos[1], frac),
+    lerp(a.pos[2], b.pos[2], frac),
+  ];
+  
+  let targetScale = lerp(a.scale, b.scale, frac);
+
+  // MOBILE OVERRIDES (Under 860px wide)
+  if (window.innerWidth <= 860) {
+    targetPos[0] = 0; 
+    if (i === 0) {
+      targetPos[1] = -1.2;
+      targetScale *= 0.75;
+    } else if (i === 4) {
+      targetPos[1] = 0.5;
+    } else {
+      targetPos[1] = -0.2;
+      targetScale *= 0.85;
+    }
+  }
+
+  return {
+    rot: targetRot,
+    pos: targetPos,
+    scale: targetScale,
+  };
+}
+
+window.addEventListener('scroll', () => {
+  scrollProgress = computeScrollProgress();
+}, { passive: true });
+
+// ---------- Mouse parallax (subtle, additive) ----------
+let mouseX = 0, mouseY = 0;
+window.addEventListener('mousemove', (e) => {
+  mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+  mouseY = (e.clientY / window.innerHeight) * 2 - 1;
+});
+
+// ---------- Current (lerped) state ----------
+const current = {
+  rotX: 0.15, rotY: -0.3, rotZ: 0,
+  posX: 1.7, posY: 0.1, posZ: 0,
+  scale: 1.0,
+};
+
+const LERP_FACTOR = 0.07;
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const target = getInterpolatedTarget(scrollProgress);
+
+  current.rotX = lerp(current.rotX, target.rot[0] + mouseY * 0.15, LERP_FACTOR);
+  current.rotY = lerp(current.rotY, target.rot[1] + mouseX * 0.25, LERP_FACTOR);
+  current.rotZ = lerp(current.rotZ, target.rot[2], LERP_FACTOR);
+
+  current.posX = lerp(current.posX, target.pos[0] + mouseX * 0.12, LERP_FACTOR);
+  current.posY = lerp(current.posY, target.pos[1] - mouseY * 0.08, LERP_FACTOR);
+  current.posZ = lerp(current.posZ, target.pos[2], LERP_FACTOR);
+
+  current.scale = lerp(current.scale, target.scale, LERP_FACTOR);
+
+  capsuleGroup.rotation.set(current.rotX, current.rotY, current.rotZ);
+  capsuleGroup.position.set(current.posX, current.posY, current.posZ);
+  capsuleGroup.scale.setScalar(current.scale);
+
+  contour.rotation.z += 0.0015;
+
+  renderer.render(scene, camera);
+}
+
+scrollProgress = computeScrollProgress();
+animate();
+</script>
+
+</body>
+</html>
